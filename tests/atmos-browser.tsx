@@ -30,6 +30,9 @@ try {
  anchor.click();key(document.activeElement!,'Escape');
  assert(!panel.matches(':popover-open') && anchor.getAttribute('aria-expanded')==='false','escape closes');
  assert(document.activeElement===anchor,'escape restores focus');
+ assert(anchor.getAttribute('popovertarget')===panel.id,'native invoker association');
+ anchor.click();anchor.click();assert(!panel.matches(':popover-open'),'trigger toggles closed');
+ anchor.click();document.querySelector<HTMLInputElement>('input')!.focus();assert(!panel.matches(':popover-open'),'focus leaving closes');
  anchor.click();key(document.activeElement!,'Home');
  assert(document.activeElement?.textContent==='All','home');
  key(document.activeElement!,'End');assert(document.activeElement?.textContent==='Draft','end');

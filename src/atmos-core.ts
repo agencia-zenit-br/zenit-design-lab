@@ -26,6 +26,8 @@ export type OverlayOptions = { onOpen?: () => void; onClose?: () => void };
 export function connectAtmosOverlay(anchor: HTMLButtonElement, panel: HTMLElement, options: OverlayOptions = {}) {
   panel.setAttribute('popover','auto');
   anchor.setAttribute('aria-expanded','false');
+  // Associate the invoker so native light-dismiss does not treat its own trigger as outside.
+  if(panel.id) anchor.setAttribute('popovertarget',panel.id);
   const isOpen = () => panel.matches(':popover-open');
   function position() {
     if (!isOpen()) return;
@@ -51,7 +53,7 @@ export function connectAtmosOverlay(anchor: HTMLButtonElement, panel: HTMLElemen
     if (isOpen()) panel.hidePopover();
     if(restore && anchor.isConnected && !anchor.disabled) anchor.focus();
   }
-  function toggle() { if(isOpen()) close(true); else open(); }
+  function toggle(event: MouseEvent) { event.preventDefault(); if(isOpen()) close(true); else open(); }
   function beforeToggle(event: Event) {
     const opening=(event as Event & {newState:string}).newState==='open';
     anchor.setAttribute('aria-expanded',String(opening));
@@ -65,11 +67,17 @@ export function connectAtmosOverlay(anchor: HTMLButtonElement, panel: HTMLElemen
       close(true);
     }
   }
+  function focusOut(event: FocusEvent) {
+    const next=event.relatedTarget;
+    if(next instanceof Node && next!==anchor && !panel.contains(next)) close();
+  }
   function onScroll(event: Event) { if(!(event.target instanceof Node && panel.contains(event.target))) position(); }
   anchor.addEventListener('click',toggle);
   anchor.addEventListener('keydown',key);
   panel.addEventListener('keydown',key);
   panel.addEventListener('beforetoggle',beforeToggle);
+  panel.addEventListener('focusout',focusOut);
+  anchor.addEventListener('focusout',focusOut);
   window.addEventListener('resize',position);
   window.addEventListener('scroll',onScroll,true);
   return {open,close,isOpen,position,destroy(){
@@ -78,6 +86,9 @@ export function connectAtmosOverlay(anchor: HTMLButtonElement, panel: HTMLElemen
     anchor.removeEventListener('keydown',key);
     panel.removeEventListener('keydown',key);
     panel.removeEventListener('beforetoggle',beforeToggle);
+    panel.removeEventListener('focusout',focusOut);
+    anchor.removeEventListener('focusout',focusOut);
+    anchor.removeAttribute('popovertarget');
     window.removeEventListener('resize',position);
     window.removeEventListener('scroll',onScroll,true);
   }};
