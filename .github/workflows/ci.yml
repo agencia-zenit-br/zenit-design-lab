@@ -16,5 +16,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-audit --no-fund
+      - run: node --experimental-strip-types --test tests/atmos-date.test.mjs
       - run: npm run build
+      - run: bash tests/atmos-browser.sh
       - run: npm run build-storybook

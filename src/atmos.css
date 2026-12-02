@@ -19,3 +19,15 @@
 .atmos .at-counter { display:inline-block; min-width:2ch; padding:4px 6px; border-radius:var(--at-radius); background:var(--at-selected); color:var(--at-text); font-variant-numeric:tabular-nums; text-align:center; }
 .atmos .at-row { display:flex; flex-wrap:wrap; align-items:center; gap:var(--at-space-3); }
 @media(prefers-reduced-motion:reduce){.atmos .at-control{transition:none}}
+
+/* Precision Atmos 2: shared controls and native top-layer surfaces. */
+.atmos .at-select { display:inline-flex;align-items:center;justify-content:space-between;gap:var(--at-space-2);cursor:pointer;min-width:0; }
+.atmos .at-select[aria-expanded="true"] svg {transform:rotate(180deg)}
+.atmos .at-overlay { position:fixed;inset:auto;margin:0;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;padding:var(--at-space-2);border:1px solid var(--at-border);border-radius:var(--at-radius);background:var(--at-surface);color:var(--at-text);box-shadow:0 8px 24px #0003;font:inherit; }
+.atmos .at-option { padding:8px 10px;border-radius:calc(var(--at-radius) - 2px);cursor:pointer;overflow-wrap:anywhere; }
+.atmos .at-option[aria-selected="true"] {background:var(--at-selected);font-weight:600}
+.atmos .at-option:not([aria-disabled="true"]):hover {background:var(--at-selected)}
+.atmos .at-option:focus-visible {outline:2px solid var(--at-accent);outline-offset:-2px}
+.atmos .at-option[aria-disabled="true"] {color:var(--at-muted);cursor:not-allowed;opacity:.75}
+.atmos .at-date-time {display:inline-flex;flex-wrap:wrap;gap:0 var(--at-space-2);font-variant-numeric:tabular-nums}
+.atmos .at-date-time span+span {color:var(--at-muted)}
