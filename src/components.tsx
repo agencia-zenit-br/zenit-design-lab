@@ -28,3 +28,34 @@ export function AtmosContour({direction='down'}:{direction?:'down'|'up'|'left'|'
   const rotation={down:0,up:180,left:90,right:-90}[direction];
   return <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path transform={`rotate(${rotation} 12 12)`} d="M4 8 Q5 7 7 9 L12 14 L17 9 Q19 7 20 8"/></svg>;
 }
+
+import { useId, useLayoutEffect, useRef } from 'react';
+import { connectAtmosOverlay, connectAtmosSelect, formatAtmosDateTime } from './atmos-core';
+import type { AtmosOption, AtmosDateOptions } from './atmos-core';
+
+export function AtmosOverlay({label,children}:{label:string;children:ReactNode}) {
+  const id=useId();
+  const trigger=useRef<HTMLButtonElement>(null), panel=useRef<HTMLDivElement>(null);
+  useLayoutEffect(()=>{
+    const a=trigger.current!, p=panel.current!;
+    const overlay=connectAtmosOverlay(a,p,{onOpen:()=>p.querySelector<HTMLElement>('button:not([disabled]),input:not([disabled]),a[href],[tabindex="0"]')?.focus()});
+    return ()=>overlay.destroy();
+  },[]);
+  return <><button type="button" ref={trigger} className="at-control at-select" aria-controls={id} aria-expanded="false">{label}<AtmosContour/></button><div id={id} ref={panel} className="at-overlay" {...{popover:'auto'}}>{children}</div></>;
+}
+export function AtmosSelect({label,value,options,onChange,disabled=false}:{label:string;value:string;options:readonly AtmosOption[];onChange:(value:string)=>void;disabled?:boolean}) {
+  const id=useId();
+  const trigger=useRef<HTMLButtonElement>(null), panel=useRef<HTMLDivElement>(null);
+  const callback=useRef(onChange);
+  callback.current=onChange;
+  useLayoutEffect(()=>{
+    const control=connectAtmosSelect(trigger.current!,panel.current!,next=>callback.current(next));
+    return ()=>control.destroy();
+  },[]);
+  useLayoutEffect(()=>{if(disabled && panel.current?.matches(':popover-open'))panel.current.hidePopover();},[disabled]);
+  return <><button type="button" ref={trigger} className="at-control at-select" aria-label={label+': '+(options.find(o=>o.value===value)?.label??'')} aria-haspopup="listbox" aria-controls={id} aria-expanded="false" disabled={disabled}>{options.find(o=>o.value===value)?.label??'—'}<AtmosContour/></button><div id={id} ref={panel} className="at-overlay at-options" role="listbox" aria-label={label} {...{popover:'auto'}}>{options.map(o=><div key={o.value} role="option" data-value={o.value} aria-selected={o.value===value} aria-disabled={!!o.disabled} tabIndex={-1} className="at-option">{o.label}</div>)}</div></>;
+}
+export function AtmosDateTime({value,locale,timeZone,now}:{value:Date|number}&AtmosDateOptions) {
+  const result=formatAtmosDateTime(value,{locale,timeZone,now});
+  return <time className="at-date-time" dateTime={result.iso}><span>{result.day}</span><span>{result.time}</span></time>;
+}
