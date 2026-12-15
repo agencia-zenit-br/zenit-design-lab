@@ -1,10 +1,11 @@
 import React,{useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {flushSync} from 'react-dom';
-import {AtmosScope,AtmosSelect,AtmosOverlay,AtmosInput,AtmosButton,AtmosDateTime} from '../src/components';
+import {AtmosScope,AtmosSelect,AtmosOverlay,AtmosInput,AtmosButton,AtmosDateTime,AtmosDialog} from '../src/components';
 import '../src/atmos.css';
 const options=[{value:'a',label:'All'},{value:'x',label:'Disabled',disabled:true},{value:'b',label:'Draft'}];
-function Fixture(){const [value,setValue]=useState('a');return <AtmosScope theme="dark"><div style={{height:42,overflow:'hidden',transform:'translateZ(0)'}}><AtmosInput aria-label="Before"/><AtmosSelect label="State" value={value} options={options} onChange={setValue}/><AtmosOverlay label="More"><AtmosButton>Action</AtmosButton></AtmosOverlay></div><AtmosDateTime value={Date.parse('2026-12-02T12:00Z')} now={Date.parse('2026-12-02T13:00Z')} locale="en-US" timeZone="UTC"/></AtmosScope>}
+let decisions:string[]=[];
+function Fixture(){const [value,setValue]=useState('a');return <AtmosScope theme="dark"><div style={{height:42,overflow:'hidden',transform:'translateZ(0)'}}><AtmosInput aria-label="Before"/><AtmosSelect label="State" value={value} options={options} onChange={setValue}/><AtmosOverlay label="More"><AtmosButton>Action</AtmosButton></AtmosOverlay></div><AtmosDateTime value={Date.parse('2026-12-02T12:00Z')} now={Date.parse('2026-12-02T13:00Z')} locale="en-US" timeZone="UTC"/><AtmosDialog triggerLabel="Check" title="Warning" cancelLabel="Back" confirmLabel="Continue" closeLabel="Close" tone="warning" onResult={value=>decisions.push(value)}>Review this item.</AtmosDialog></AtmosScope>}
 const assert=(v:unknown,msg:string)=>{if(!v)throw Error(msg)};
 const key=(el:Element,k:string)=>el.dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true}));
 const result=document.getElementById('result')!;
@@ -44,6 +45,24 @@ try {
  key(document.activeElement!,'Escape');assert(document.activeElement===other,'generic focus restored');
  assert(document.querySelector('time')?.textContent?.includes('Today'),'date rendered');
  assert(getComputedStyle(panel).color==='rgb(248, 250, 255)','dark tokens inherited');
+
+ const modalTrigger=document.querySelector<HTMLButtonElement>('[aria-haspopup=dialog]')!;
+ const modal=document.querySelector<HTMLDialogElement>('dialog')!;
+ const confirm=modal.querySelector<HTMLButtonElement>('[data-atmos-dialog-action=confirm]')!;
+ const cancel=modal.querySelector<HTMLButtonElement>('[data-atmos-dialog-initial]')!;
+ modalTrigger.click();
+ assert(modal.matches(':modal'),'native top-layer modal');
+ assert(document.activeElement===cancel,'safe initial focus');
+ assert(getComputedStyle(modal).color==='rgb(248, 250, 255)','modal inherits dark tokens');
+ assert(modal.getBoundingClientRect().width<=document.documentElement.clientWidth-32,'viewport margins');
+ key(cancel,'Escape');
+ assert(!modal.open && document.activeElement===modalTrigger && decisions.join()==='cancel','Escape cancels and restores focus');
+ modalTrigger.click();confirm.click();confirm.click();
+ assert(!modal.open && decisions.join()==='cancel,confirm','confirmation emitted once per opening');
+ modalTrigger.click();modal.dispatchEvent(new Event('cancel',{cancelable:true}));
+ assert(!modal.open && decisions.join()==='cancel,confirm,cancel','native cancel');
+ modalTrigger.click();modal.querySelector<HTMLButtonElement>('.at-dialog-close')!.click();
+ assert(!modal.open && decisions.at(-1)==='cancel' && decisions.length===4,'close cancels');
  root.unmount();
  result.textContent='ATMOS_BROWSER_PASS';
 }catch(error){result.textContent='ATMOS_BROWSER_FAIL: '+String(error);console.error(error)}

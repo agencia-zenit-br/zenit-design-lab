@@ -59,3 +59,46 @@ export function AtmosDateTime({value,locale,timeZone,now}:{value:Date|number}&At
   const result=formatAtmosDateTime(value,{locale,timeZone,now});
   return <time className="at-date-time" dateTime={result.iso}><span>{result.day}</span><span>{result.time}</span></time>;
 }
+
+
+import { connectAtmosDialog } from './atmos-core';
+import type { AtmosDialogResult } from './atmos-core';
+export type AtmosDialogTone = 'neutral' | 'warning' | 'danger' | 'error' | 'success';
+/** Short decisions, not long editing workflows. All copy is supplied by the host locale. */
+export function AtmosDialog({triggerLabel,title,children,cancelLabel,confirmLabel,closeLabel,
+  tone='neutral',onResult,disabled=false}: {
+  triggerLabel:string; title:string; children:ReactNode; cancelLabel:string; confirmLabel:string;
+  closeLabel:string; tone?:AtmosDialogTone; onResult:(result:AtmosDialogResult)=>void; disabled?:boolean;
+}) {
+  const id=useId();
+  const dialog=useRef<HTMLDialogElement>(null);
+  const control=useRef<ReturnType<typeof connectAtmosDialog> | null>(null);
+  const callback=useRef(onResult);
+  callback.current=onResult;
+  useLayoutEffect(()=>{
+    const instance=connectAtmosDialog(dialog.current!,result=>callback.current(result));
+    control.current=instance;
+    return ()=>{instance.destroy();control.current=null};
+  },[]);
+  const symbol={neutral:'ⓘ',warning:'⚠',danger:'⚠',error:'!',success:'✓'}[tone];
+  return <>
+    <AtmosButton disabled={disabled} aria-haspopup="dialog" aria-controls={id}
+      onClick={event=>control.current?.open(event.currentTarget)}>{triggerLabel}</AtmosButton>
+    <dialog ref={dialog} id={id} className="at-dialog" data-tone={tone}
+      aria-labelledby={id+'-title'} aria-describedby={id+'-body'}>
+      <header className="at-dialog-header">
+        <span aria-hidden="true" className="at-dialog-icon">{symbol}</span>
+        <h2 className="at-dialog-title" id={id+'-title'}>{title}</h2>
+        <button type="button" className="at-control at-dialog-close" aria-label={closeLabel}
+          data-atmos-dialog-action="cancel">×</button>
+      </header>
+      <div className="at-dialog-body" id={id+'-body'}>{children}</div>
+      <footer className="at-dialog-actions">
+        <button type="button" className="at-control" data-atmos-dialog-action="cancel"
+          data-atmos-dialog-initial="true">{cancelLabel}</button>
+        <button type="button" className="at-control at-action" data-atmos-dialog-action="confirm"
+          disabled={disabled}>{confirmLabel}</button>
+      </footer>
+    </dialog>
+  </>;
+}

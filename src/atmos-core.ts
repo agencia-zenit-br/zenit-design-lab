@@ -145,3 +145,70 @@ export function connectAtmosSelect(anchor: HTMLButtonElement,panel: HTMLElement,
     panel.removeEventListener('click',click);
   }};
 }
+
+
+export type AtmosDialogResult = 'confirm' | 'cancel';
+/** A reusable native modal: one decision per opening, no implicit backdrop confirmation.
+ * The host owns business actions, permissions, translations and async mutation guards.
+ * Markup requires a labelled dialog and [data-atmos-dialog-action] buttons.
+ */
+export function connectAtmosDialog(dialog: HTMLDialogElement, onResult: (result: AtmosDialogResult) => void) {
+  let active = false;
+  let invoker: HTMLElement | null = null;
+  function restoreFocus() {
+    if (invoker?.isConnected && !invoker.matches(':disabled')) invoker.focus({preventScroll:true});
+    invoker = null;
+  }
+  function finish(result: AtmosDialogResult) {
+    if (!active) return;
+    active = false;
+    if (dialog.open) dialog.close();
+    restoreFocus();
+    onResult(result);
+  }
+  function click(event: MouseEvent) {
+    const target = event.target instanceof Element
+      ? event.target.closest<HTMLButtonElement>('button[data-atmos-dialog-action]') : null;
+    if (!target || !dialog.contains(target) || target.disabled) return;
+    const action = target.dataset.atmosDialogAction;
+    if (action === 'confirm' || action === 'cancel') {
+      event.preventDefault();
+      finish(action);
+    }
+  }
+  function cancel(event: Event) { event.preventDefault(); finish('cancel'); }
+  function key(event: KeyboardEvent) {
+    // Do not allow Escape to reach an underlying workbench shortcut.
+    if (event.key === 'Escape' && active) {
+      event.preventDefault(); event.stopPropagation(); finish('cancel');
+    }
+  }
+  function closed() { if (!dialog.open && active) finish('cancel'); }
+  dialog.addEventListener('click', click);
+  dialog.addEventListener('cancel', cancel);
+  dialog.addEventListener('keydown', key);
+  dialog.addEventListener('close', closed);
+  return {
+    open(trigger?: HTMLElement) {
+      if (active || dialog.open) return false;
+      invoker = trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+      dialog.showModal();
+      active = true;
+      // Starting on Cancel avoids accidental destructive confirmation.
+      const initial = dialog.querySelector<HTMLElement>('[data-atmos-dialog-initial]:not(:disabled)')
+        ?? dialog.querySelector<HTMLElement>('button[data-atmos-dialog-action="cancel"]:not(:disabled)');
+      initial?.focus();
+      return true;
+    },
+    cancel: () => finish('cancel'),
+    destroy() {
+      active = false;
+      dialog.removeEventListener('click', click);
+      dialog.removeEventListener('cancel', cancel);
+      dialog.removeEventListener('keydown', key);
+      dialog.removeEventListener('close', closed);
+      if (dialog.open) dialog.close();
+      restoreFocus();
+    }
+  };
+}

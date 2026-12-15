@@ -31,3 +31,39 @@
 .atmos .at-option[aria-disabled="true"] {color:var(--at-muted);cursor:not-allowed;opacity:.75}
 .atmos .at-date-time {display:inline-flex;flex-wrap:wrap;gap:0 var(--at-space-2);font-variant-numeric:tabular-nums}
 .atmos .at-date-time span+span {color:var(--at-muted)}
+
+
+/* Modal decisions use the same semantic tokens and controls as overlays. */
+.atmos {
+  --at-warning:#805400; --at-danger:#a32635; --at-on-danger:#ffffff;
+  --at-success:#216b48;
+}
+.atmos[data-theme="dark"] {
+  --at-warning:#ffd68a; --at-danger:#ffb4bc; --at-on-danger:#51121a;
+  --at-success:#9ee4ba;
+}
+.atmos .at-dialog {
+  box-sizing:border-box; inset:0; margin:auto; padding:0;
+  inline-size:min(440px,calc(100% - 32px)); max-inline-size:calc(100% - 32px);
+  max-block-size:calc(100% - 32px); overflow:auto; overscroll-behavior:contain;
+  border:1px solid var(--at-border); border-radius:var(--at-radius);
+  background:var(--at-surface); color:var(--at-text); font:inherit;
+  box-shadow:0 16px 48px #0004;
+}
+.atmos .at-dialog::backdrop {background:rgb(12 23 38 / 48%)}
+.atmos .at-dialog-header,.atmos .at-dialog-actions {
+  display:flex; align-items:center; gap:var(--at-space-3); padding:var(--at-space-4);
+}
+.atmos .at-dialog-header {border-block-end:1px solid var(--at-border)}
+.atmos .at-dialog-title {font-size:1.125em; line-height:1.35; margin:0; flex:1; min-width:0; overflow-wrap:anywhere}
+.atmos .at-dialog-close {flex:none; padding:0; inline-size:var(--at-control); cursor:pointer}
+.atmos .at-dialog-body {padding:var(--at-space-4); overflow-wrap:anywhere}
+.atmos .at-dialog-actions {border-block-start:1px solid var(--at-border); justify-content:flex-end; flex-wrap:wrap}
+.atmos .at-dialog-icon {font-size:1.15em; line-height:1; color:var(--at-accent)}
+.atmos .at-dialog[data-tone="warning"] .at-dialog-icon {color:var(--at-warning)}
+.atmos .at-dialog[data-tone="danger"] .at-dialog-icon,.atmos .at-dialog[data-tone="error"] .at-dialog-icon {color:var(--at-danger)}
+.atmos .at-dialog[data-tone="success"] .at-dialog-icon {color:var(--at-success)}
+.atmos .at-dialog[data-tone="danger"] .at-action {background:var(--at-danger);color:var(--at-on-danger)}
+@media (max-width:420px) {
+  .atmos .at-dialog-actions > button {flex:1; min-inline-size:0; white-space:normal}
+}
